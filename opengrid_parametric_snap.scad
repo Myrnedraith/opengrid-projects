@@ -145,6 +145,7 @@ connector_flat_slot_start_thickness = 1.8;
 connector_flat_slot_end_thickness = 1.2;
 
 /* [Mount Settings] */
+// Works with any ISO or UTS specification
 screw_profile = "#8"; 
 screw_head = "flat"; //["none", "hex", "socket", "button", "flat", "flat sharp", "flat small", "flat large", "flat undercut", "flat 82", "flat 100", "round", "fillister", "pan"]
 screw_hole_oversize = 0.4;
@@ -361,7 +362,7 @@ _ochead_cfg = ochead_cfg(
 _ochead_total_height = struct_val(_ochead_cfg, "total_height");
 _ochead_middle_to_bottom = struct_val(_ochead_cfg, "middle_to_bottom");
 _relief_depth=_snap_thickness + EPS - 2.5;
-_relief_wall=2
+_relief_wall=2;
 _screw_hole_length=_snap_thickness + 2 * EPS;
 _mount_relief_cfg = snap_body_cfg(
   snap_width = snap_width - 2 * _relief_wall,

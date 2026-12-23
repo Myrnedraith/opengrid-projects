@@ -12,7 +12,7 @@ The openGrid system is created by David D. https://www.printables.com/model/1214
 snap_thickness = 6.8; //[6.8:Standard - 6.8mm, 4:Lite - 4mm, 3.4:Lite Basic - 3.4mm]
 //Directional for vertical wall-mounted boards. Symmetric for horizontal boards, often used with Underware.
 snap_body_shape = "Directional"; //["Directional","Symmetric"]
-generate_snap = "openConnect"; //["None", "Self-Expanding Threads", "Basic Threads", "openConnect", "openConnect (Folded)", "multiConnect", "Bare"]
+generate_snap = "openConnect"; //["None", "Self-Expanding Threads", "Basic Threads", "openConnect", "openConnect (Folded)", "multiConnect", "Mount", "Bare"]
 //Regular version is usually enough. Folded version is stronger but requires thinner layer height, thus taking longer to print.
 generate_screw = "None"; //["None", "openConnect", "openConnect (Folded)", "multiConnect"]
 //Blunt threads help prevent cross-threading and overtightening. Models with blunt threads have a decorative 'lock' symbol at the bottom.
@@ -144,6 +144,13 @@ connector_flat_slot_height_offset = 0.7;
 connector_flat_slot_start_thickness = 1.8;
 connector_flat_slot_end_thickness = 1.2;
 
+/* [Mount Settings] */
+relief_wall = 2; //0.1
+screw_profile = "#8"; 
+screw_head = "flat"; //["none", "hex", "socket", "button", "flat", "flat sharp", "flat small", "flat large", "flat undercut", "flat 82", "flat 100", "round", "fillister", "pan"]
+screw_hole_oversize = 0.4;
+
+
 /* [View Settings] */
 view_cross_section = "None"; //["None","Right","Back","Diagonal"]
 //Use with cross-section view to see how threads of snap and connector fit together.
@@ -169,6 +176,7 @@ disable_snap_directional_slants = false;
 $fa = 1;
 $fs = 0.4;
 include <lib/opengrid_base.scad>
+include <BOSL2/screws.scad>
 use <lib/openconnect_lib.scad>
 use <lib/opengrid_snap_lib.scad>
 use <lib/opengrid_threads_lib.scad>
@@ -353,6 +361,14 @@ _ochead_cfg = ochead_cfg(
 );
 _ochead_total_height = struct_val(_ochead_cfg, "total_height");
 _ochead_middle_to_bottom = struct_val(_ochead_cfg, "middle_to_bottom");
+_relief_depth=_snap_thickness + EPS - 2.5;
+_screw_hole_length=_snap_thickness + 2 * EPS;
+_mount_relief_cfg = snap_body_cfg(
+  snap_width = snap_width - 2 * relief_wall,
+  snap_height = snap_height - 2 * relief_wall,
+  snap_thickness = _relief_depth + EPS,
+  snap_body_shape = snap_body_shape
+);
 
 // ── Modules ───────────────────────────────────────────────────────────────────
 module multiconnect_screw(threads_height = OG_STANDARD_THICKNESS, connectorslot_cfg = [], text_cfg = [], threads_cfg = []) {
@@ -402,7 +418,7 @@ module opengrid_snap(
           add_expand_distance_text=add_snap_expansion_distance_text,
           center_position_offset=snap_center_position_offset
         );
-      else if (generate_snap == "Bare" || generate_snap == "Basic Threads" || generate_snap == "openConnect" || generate_snap == "openConnect (Folded)" || generate_snap == "multiConnect") {
+      else if (generate_snap == "Bare" || generate_snap == "Basic Threads" || generate_snap == "openConnect" || generate_snap == "openConnect (Folded)" || generate_snap == "multiConnect" || generate_snap == "Mount") {
         disable_features = concat(
           disable_snap_corners ? ["snap_corner"] : [],
           disable_snap_nubs ? ["snap_nub"] : [],
@@ -414,11 +430,27 @@ module opengrid_snap(
             snapcorner_cfg=snapcorner_cfg, snapnub_cfg=snapnub_cfg,
             snapcut_cfg=snapcut_cfg, snapnotch_cfg=snapnotch_cfg, text_cfg=text_cfg
           ) {
+            if (generate_snap == "Mount")
+              force_tag("remove")
+                attach(TOP)
+                  base_snap(
+                    snapbody_cfg = _mount_relief_cfg,
+                    disable_features = [
+                      "snap_corner", "snap_nub", "snap_cut",
+                      "snap_uninstall_notch", "snap_text"
+                    ],
+                    anchor = TOP
+                  );
             right(snap_center_position_offset[0]) back(snap_center_position_offset[1]) {
                 if (generate_snap == "Basic Threads" && !disable_snap_threads)
                   up(reverse_threads_entryside ? _snap_thickness : 0) yrot(reverse_threads_entryside ? 180 : 0)
                       attach(TOP, BOTTOM, inside=true, shiftout=EPS / 2)
                         negative_snap_threads(threads_height=_snap_thickness + EPS, text_cfg=text_cfg, threads_cfg=threads_cfg);
+                if (generate_snap == "Mount") {
+                  down(_relief_depth)
+                    attach(TOP)
+                      screw_hole(screw_profile,head=screw_head,counterbore=0,anchor=TOP,hole_oversize=screw_hole_oversize,length=_screw_hole_length);
+                }
                 if (generate_snap == "openConnect" || generate_snap == "openConnect (Folded)")
                   attach(TOP, TOP)
                     openconnect_head(add_nubs="Both", head_cfg=_ochead_cfg);

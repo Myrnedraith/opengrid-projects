@@ -149,6 +149,7 @@ connector_flat_slot_end_thickness = 1.2;
 screw_profile = "#8"; 
 screw_head = "flat"; //["none", "hex", "socket", "button", "flat", "flat sharp", "flat small", "flat large", "flat undercut", "flat 82", "flat 100", "round", "fillister", "pan"]
 screw_hole_oversize = 0.4;
+relief_depth=2;//0.1
 
 
 /* [View Settings] */
@@ -361,13 +362,12 @@ _ochead_cfg = ochead_cfg(
 );
 _ochead_total_height = struct_val(_ochead_cfg, "total_height");
 _ochead_middle_to_bottom = struct_val(_ochead_cfg, "middle_to_bottom");
-_relief_depth=_snap_thickness + EPS - 2.5;
 _relief_wall=2;
 _screw_hole_length=_snap_thickness + 2 * EPS;
 _mount_relief_cfg = snap_body_cfg(
   snap_width = snap_width - 2 * _relief_wall,
   snap_height = snap_height - 2 * _relief_wall,
-  snap_thickness = _relief_depth + EPS,
+  snap_thickness = relief_depth + EPS,
   snap_body_shape = snap_body_shape
 );
 
@@ -448,7 +448,7 @@ module opengrid_snap(
                       attach(TOP, BOTTOM, inside=true, shiftout=EPS / 2)
                         negative_snap_threads(threads_height=_snap_thickness + EPS, text_cfg=text_cfg, threads_cfg=threads_cfg);
                 if (generate_snap == "Mount") {
-                  down(_relief_depth)
+                  down(relief_depth)
                     attach(TOP)
                       screw_hole(screw_profile,head=screw_head,counterbore=0,anchor=TOP,hole_oversize=screw_hole_oversize,length=_screw_hole_length);
                 }
